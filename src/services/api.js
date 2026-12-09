@@ -1,7 +1,9 @@
 import axios from 'axios';
 
 const TOKEN_KEY = 'oppotrack_token';
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '');
+const API_URL = configuredApiUrl || (import.meta.env.DEV ? 'http://localhost:5000/api' : '');
+const API_CONFIGURATION_ERROR = 'The production API is not configured. Set VITE_API_URL in Vercel to your deployed backend URL ending in /api, then redeploy.';
 
 const api = axios.create({
   baseURL: API_URL.replace(/\/$/, ''),
@@ -10,6 +12,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  if (!API_URL) throw new Error(API_CONFIGURATION_ERROR);
   const token = localStorage.getItem(TOKEN_KEY);
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
